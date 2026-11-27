@@ -13,7 +13,7 @@
     </header>
 
     <div class="post-content" itemprop="articleBody">
-        <?php $this->content(); ?>
+        <?php miku_cream_render_post_content($this); ?>
     </div>
 </article>
 

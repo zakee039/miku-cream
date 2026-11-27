@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css" integrity="sha384-vlBdW0r3AcZO/HboRPznQNowvexd3fY8qHOWkBi5q7KGgqJ+F48+DceybYmrVbmB" crossorigin="anonymous">
-    <?php $themeStyleVersion = @filemtime(__DIR__ . '/style.css') ?: '1.3.2'; ?>
+    <?php $themeStyleVersion = '1.4.0-' . (@filemtime(__DIR__ . '/style.css') ?: '0'); ?>
     <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css?v=' . $themeStyleVersion); ?>">
 
     <!-- Built-in code and formula rendering (falls back to readable source if a CDN is unavailable) -->
@@ -389,6 +389,29 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
     });
+});
+
+window.addEventListener('message', function(event) {
+    const data = event.data;
+    if (!data || data.type !== 'miku-widget-height' || typeof data.id !== 'string') {
+        return;
+    }
+    const frames = document.querySelectorAll('iframe.miku-widget-frame[data-miku-widget-id]');
+    for (let i = 0; i < frames.length; i += 1) {
+        const frame = frames[i];
+        if (frame.getAttribute('data-miku-widget-id') !== data.id) {
+            continue;
+        }
+        if (event.source !== frame.contentWindow) {
+            return;
+        }
+        const height = Number(data.height);
+        if (!Number.isFinite(height) || height <= 0) {
+            return;
+        }
+        frame.style.height = Math.max(28, Math.min(4000, Math.ceil(height))) + 'px';
+        return;
+    }
 });
 </script>
 

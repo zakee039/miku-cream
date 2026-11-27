@@ -33,7 +33,7 @@
                 </div>
                 
                 <div class="post-excerpt" itemprop="articleBody">
-                    <?php $this->excerpt(150, '...'); ?>
+                    <?php miku_cream_excerpt($this, 150, '...'); ?>
                 </div>
                 
                 <div class="post-footer">

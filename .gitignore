@@ -17,3 +17,6 @@ node_modules/
 
 # for reference
 default/
+
+# Private deployed theme package & local porting scripts
+private/

@@ -6,7 +6,7 @@
 
 ![Typecho](https://img.shields.io/badge/Typecho-1.3%2B-orange?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.3.2-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.4.0-blue?style=flat-square)
 
 ## 特性
 
@@ -15,7 +15,9 @@
 - 🗂 **桌面三列文章卡片**，平板双列，移动端单列自适应
 - 📱 **移动端抽屉式导航**，左上角浮动按钮，支持二级分类展开
 - 🔍 **悬停下拉子分类**，子项以圆角 chip 排列，透明桥接解决 hover 断层问题
-- 🧮 **内置代码与公式渲染**：主题自动调用 Highlight.js 和 KaTeX，支持常见代码块与 $...$、$$...$$、\(...\)、\[...\] 公式写法
+- 🧮 **内置代码与公式渲染**：主题自动调用 Highlight.js 和 KaTeX，支持常见代码块与 `$...$`、`$$...$$`、`\(...\)`、`\[...\]` 公式写法，服务端预处理避免 HyperDown 吞掉公式反斜杠
+- 🧩 **沙盒 HTML / SVG / Canvas 小组件与原生排版**：文章内嵌的交互式 HTML+JS 小组件、`<canvas>` 绘图、`<svg>` 静态图表与富样式卡片自动运行在受限沙盒 `iframe` 中并自适应高度，同时保护深层缩进 HTML 与 `<details>` 折叠块不被 HyperDown 破坏，首页摘要自动剥离脚本与样式源码
+- 📝 **推荐搭配编辑器**：配合同款 Miku Cream 视觉与小组件体系的桌面端 Markdown 编辑器 [MDmeow](https://github.com/zakee039/MDmeow) 使用，本地编写与博客发布所见一致
 - 🌙 **深色圆角 Footer**，紧凑布局，支持动态登录状态检测与友情链接
 
 ## 截图
@@ -59,7 +61,7 @@ miku-cream/
 |------|------|
 | **主题名** | miku-cream |
 | **作者** | zakee |
-| **版本** | 1.3.2 |
+| **版本** | 1.4.0 |
 | **适配** | Typecho 1.3+ |
 | **开源协议** | MIT |
 

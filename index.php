@@ -4,7 +4,7 @@
  * 
  * @package miku-cream
  * @author zakee
- * @version 1.3.2
+ * @version 1.4.0
  * @link https://github.com/zakee039/miku-cream
  */
 
@@ -30,7 +30,7 @@ $this->need('header.php');
                 </div>
                 
                 <div class="post-excerpt" itemprop="articleBody">
-                    <?php $this->excerpt(150, '...'); ?>
+                    <?php miku_cream_excerpt($this, 150, '...'); ?>
                 </div>
                 
                 <div class="post-footer">
