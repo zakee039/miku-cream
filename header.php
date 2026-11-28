@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css" integrity="sha384-vlBdW0r3AcZO/HboRPznQNowvexd3fY8qHOWkBi5q7KGgqJ+F48+DceybYmrVbmB" crossorigin="anonymous">
-    <?php $themeStyleVersion = '1.4.0-' . (@filemtime(__DIR__ . '/style.css') ?: '0'); ?>
+    <?php $themeStyleVersion = '1.4.1-' . (@filemtime(__DIR__ . '/style.css') ?: '0'); ?>
     <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css?v=' . $themeStyleVersion); ?>">
 
     <!-- Built-in code and formula rendering (falls back to readable source if a CDN is unavailable) -->
@@ -278,14 +278,139 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    let mermaidLoader = null;
+    let mermaidSeq = 0;
+
+    function loadMikuMermaid() {
+        if (window.mermaid) {
+            return Promise.resolve(window.mermaid);
+        }
+        if (mermaidLoader) {
+            return mermaidLoader;
+        }
+        mermaidLoader = new Promise(function(resolve, reject) {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+            script.crossOrigin = 'anonymous';
+            script.onload = function() {
+                if (!window.mermaid) {
+                    reject(new Error('Mermaid failed to initialize'));
+                    return;
+                }
+                window.mermaid.initialize({
+                    startOnLoad: false,
+                    securityLevel: 'strict',
+                    theme: 'default',
+                    htmlLabels: false,
+                    flowchart: { htmlLabels: false }
+                });
+                resolve(window.mermaid);
+            };
+            script.onerror = function() {
+                mermaidLoader = null;
+                reject(new Error('Failed to load Mermaid script'));
+            };
+            document.head.appendChild(script);
+        });
+        return mermaidLoader;
+    }
+
+    async function renderMikuMermaidTasks(tasks) {
+        if (!tasks.length) {
+            return;
+        }
+        let mermaid;
+        try {
+            mermaid = await loadMikuMermaid();
+        } catch (error) {
+            return;
+        }
+
+        for (let i = 0; i < tasks.length; i += 1) {
+            const task = tasks[i];
+            const id = 'miku-mermaid-' + (++mermaidSeq);
+            try {
+                const result = await mermaid.render(id, task.source);
+                const svg = result && result.svg ? result.svg : '';
+                if (!svg || !task.pre.parentNode) {
+                    continue;
+                }
+
+                const shell = document.createElement('div');
+                shell.className = 'miku-mermaid-shell no-math';
+
+                const tools = document.createElement('div');
+                tools.className = 'miku-mermaid-tools';
+
+                const toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'miku-mermaid-toggle';
+                toggle.textContent = '查看源码';
+
+                const diagram = document.createElement('div');
+                diagram.className = 'miku-mermaid-diagram';
+                diagram.innerHTML = svg;
+
+                const sourceWrap = document.createElement('div');
+                sourceWrap.className = 'miku-mermaid-source';
+                sourceWrap.hidden = true;
+
+                let showingSource = false;
+                toggle.addEventListener('click', function() {
+                    showingSource = !showingSource;
+                    diagram.hidden = showingSource;
+                    sourceWrap.hidden = !showingSource;
+                    toggle.textContent = showingSource ? '返回图表' : '查看源码';
+                });
+
+                tools.appendChild(toggle);
+                task.pre.parentNode.insertBefore(shell, task.pre);
+                sourceWrap.appendChild(task.pre);
+                shell.appendChild(tools);
+                shell.appendChild(diagram);
+                shell.appendChild(sourceWrap);
+            } catch (error) {
+                const stray = document.getElementById('d' + id);
+                if (stray) {
+                    stray.remove();
+                }
+            }
+        }
+    }
+
     document.querySelectorAll('.post-content').forEach(function(content) {
+        const mermaidTasks = [];
+
         content.querySelectorAll('pre code').forEach(function(block) {
+            const pre = block.closest('pre');
+            if (!pre) {
+                return;
+            }
+
+            const isMermaid = Array.from(block.classList).some(function(name) {
+                const lower = name.toLowerCase();
+                return lower === 'language-mermaid' || lower === 'lang-mermaid' || lower === 'mermaid';
+            });
+
+            if (isMermaid) {
+                if (pre.dataset.mikuMermaidHandled === '1') {
+                    return;
+                }
+                pre.dataset.mikuMermaidHandled = '1';
+                pre.classList.add('no-math');
+                block.classList.add('no-math');
+                const source = (block.textContent || '').trim();
+                if (source) {
+                    mermaidTasks.push({ pre: pre, block: block, source: source });
+                }
+                return;
+            }
+
             if (window.hljs) {
                 window.hljs.highlightElement(block);
             }
 
-            const pre = block.closest('pre');
-            if (!pre || pre.dataset.mikuCodeEnhanced === '1') {
+            if (pre.dataset.mikuCodeEnhanced === '1') {
                 return;
             }
             pre.dataset.mikuCodeEnhanced = '1';
@@ -387,6 +512,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 throwOnError: false,
                 ignoredClasses: ['no-math']
             });
+        }
+
+        if (mermaidTasks.length > 0) {
+            void renderMikuMermaidTasks(mermaidTasks);
         }
     });
 });

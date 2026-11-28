@@ -4,7 +4,7 @@
  * 
  * @package miku-cream
  * @author zakee
- * @version 1.4.0
+ * @version 1.4.1
  * @link https://github.com/zakee039/miku-cream
  */
 
