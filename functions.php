@@ -631,6 +631,145 @@ function miku_cream_convert_markdown_safe($markdown, callable $convertMarkdown, 
         $pos = $closePos + 2;
     }
 
+    // 5b. 保护 $$...$$ 块级公式（防止 HyperDown 破坏下标 _、星号 *、换行 \\ 或 < >）。
+    $maskedDollarDisplay = $out;
+    $out = '';
+    $pos = 0;
+    $textLen = strlen($maskedDollarDisplay);
+    while ($pos < $textLen) {
+        $openPos = strpos($maskedDollarDisplay, '$$', $pos);
+        if ($openPos === false) {
+            $out .= substr($maskedDollarDisplay, $pos);
+            break;
+        }
+        if (miku_cream_is_escaped($maskedDollarDisplay, $openPos)) {
+            $out .= substr($maskedDollarDisplay, $pos, ($openPos + 2) - $pos);
+            $pos = $openPos + 2;
+            continue;
+        }
+        $search = $openPos + 2;
+        $closePos = false;
+        while ($search < $textLen) {
+            $cand = strpos($maskedDollarDisplay, '$$', $search);
+            if ($cand === false) {
+                break;
+            }
+            if (!miku_cream_is_escaped($maskedDollarDisplay, $cand)) {
+                $closePos = $cand;
+                break;
+            }
+            $search = $cand + 2;
+        }
+        if ($closePos === false) {
+            $out .= substr($maskedDollarDisplay, $pos, ($openPos + 2) - $pos);
+            $pos = $openPos + 2;
+            continue;
+        }
+        $inner = substr($maskedDollarDisplay, $openPos + 2, $closePos - ($openPos + 2));
+        if (trim($inner) === '') {
+            $out .= substr($maskedDollarDisplay, $pos, ($closePos + 2) - $pos);
+            $pos = $closePos + 2;
+            continue;
+        }
+        $out .= substr($maskedDollarDisplay, $pos, $openPos - $pos);
+        $safeInner = htmlspecialchars($inner, ENT_NOQUOTES, 'UTF-8');
+        $beforeChunk = substr($maskedDollarDisplay, 0, $openPos);
+        $afterChunk = substr($maskedDollarDisplay, $closePos + 2);
+        $atLineStart = ($openPos === 0 || preg_match('/\n[ \t]*$/', $beforeChunk) === 1);
+        $atLineEnd = ($afterChunk === '' || preg_match('/^[ \t]*\n/', $afterChunk) === 1);
+        if ($atLineStart && $atLineEnd) {
+            $idx = count($rawHtmlBlocks);
+            $rawHtmlBlocks[$idx] = '<p class="miku-math-display">$$' . $safeInner . '$$</p>';
+            $out .= "\n\n" . $tok . 'HTML' . $idx . "END\n\n";
+        } else {
+            $idx = count($inlineRestores);
+            $inlineRestores[$idx] = '$$' . $safeInner . '$$';
+            $out .= $tok . 'INLINE' . $idx . 'END';
+        }
+        $pos = $closePos + 2;
+    }
+
+    // 5c. 保护 $...$ 行内公式（防止表格中的 \| / | 拆列、下标 _ 与 * 触发斜体、以及 < > 破坏 HTML）。
+    $maskedDollarInline = $out;
+    $out = '';
+    $pos = 0;
+    $textLen = strlen($maskedDollarInline);
+    while ($pos < $textLen) {
+        $openPos = strpos($maskedDollarInline, '$', $pos);
+        if ($openPos === false) {
+            $out .= substr($maskedDollarInline, $pos);
+            break;
+        }
+        // 跳过转义 \$、$$ 或紧跟空白的 $（避免误伤货币符号）
+        if (
+            miku_cream_is_escaped($maskedDollarInline, $openPos) ||
+            ($openPos + 1 < $textLen && $maskedDollarInline[$openPos + 1] === '$') ||
+            ($openPos + 1 >= $textLen) ||
+            $maskedDollarInline[$openPos + 1] === ' ' ||
+            $maskedDollarInline[$openPos + 1] === "\t" ||
+            $maskedDollarInline[$openPos + 1] === "\n"
+        ) {
+            $out .= substr($maskedDollarInline, $pos, ($openPos + 1) - $pos);
+            $pos = $openPos + 1;
+            continue;
+        }
+
+        // 判断当前行是否为 Markdown 表格行：表格行内的行内公式禁止跨行匹配
+        $lineStartPos = strrpos(substr($maskedDollarInline, 0, $openPos), "\n");
+        $linePrefix = ($lineStartPos === false)
+            ? substr($maskedDollarInline, 0, $openPos)
+            : substr($maskedDollarInline, $lineStartPos + 1, $openPos - $lineStartPos - 1);
+        $inTableLine = preg_match('/^[ \t]*\|/', $linePrefix) === 1;
+
+        $search = $openPos + 1;
+        $closePos = false;
+        while ($search < $textLen) {
+            $cand = strpos($maskedDollarInline, '$', $search);
+            if ($cand === false) {
+                break;
+            }
+            $segment = substr($maskedDollarInline, $openPos + 1, $cand - ($openPos + 1));
+            if (strpos($segment, "\n\n") !== false || ($inTableLine && strpos($segment, "\n") !== false)) {
+                break;
+            }
+            $prevChar = $maskedDollarInline[$cand - 1];
+            $nextChar = ($cand + 1 < $textLen) ? $maskedDollarInline[$cand + 1] : '';
+            $isDouble = ($nextChar === '$');
+            $isDigitAfter = ($nextChar !== '' && $nextChar >= '0' && $nextChar <= '9');
+            if (
+                !miku_cream_is_escaped($maskedDollarInline, $cand) &&
+                !$isDouble &&
+                !$isDigitAfter &&
+                $prevChar !== ' ' &&
+                $prevChar !== "\t" &&
+                $prevChar !== "\n"
+            ) {
+                $closePos = $cand;
+                break;
+            }
+            $search = $cand + ($isDouble ? 2 : 1);
+        }
+
+        if ($closePos === false) {
+            $out .= substr($maskedDollarInline, $pos, ($openPos + 1) - $pos);
+            $pos = $openPos + 1;
+            continue;
+        }
+
+        $inner = substr($maskedDollarInline, $openPos + 1, $closePos - ($openPos + 1));
+        if (trim($inner) === '') {
+            $out .= substr($maskedDollarInline, $pos, ($openPos + 1) - $pos);
+            $pos = $openPos + 1;
+            continue;
+        }
+
+        $out .= substr($maskedDollarInline, $pos, $openPos - $pos);
+        $idx = count($inlineRestores);
+        $inlineRestores[$idx] = '$' . htmlspecialchars($inner, ENT_NOQUOTES, 'UTF-8') . '$';
+        $out .= $tok . 'INLINE' . $idx . 'END';
+        $pos = $closePos + 1;
+    }
+
     // 6. 还原行内代码与围栏代码块，交给 Typecho Markdown 引擎正常渲染。
     $prepared = $out;
     if (!empty($inlineCodes)) {
