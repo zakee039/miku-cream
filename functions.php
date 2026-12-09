@@ -294,6 +294,31 @@ function miku_cream_is_escaped($text, $pos)
  * 在调用 HyperDown 转换 Markdown 前，依次保护围栏代码块、平衡原生 HTML 块、
  * <details> 折叠块、行内代码以及 LaTeX \(...\) / \[...\] 定界符。
  */
+/**
+ * MDmeow-compatible inline ==highlight==. Run after protecting code/math/HTML
+ * blocks and before HyperDown so nested Markdown still receives normal parsing.
+ */
+function miku_cream_apply_highlights($text)
+{
+    if (strpos($text, '==') === false) return $text;
+    $pattern = <<<'REGEX'
+~^[ \t]{4}[^\n]*(*SKIP)(*F)|\\[^\n](*SKIP)(*F)|<!--[\s\S]*?-->(*SKIP)(*F)|<[^<>\n]+>(*SKIP)(*F)|\]\((?:\\.|[^)\n])*\)(*SKIP)(*F)|(?<![A-Za-z0-9=])==(?=[^\s=])((?:\\.|[^\\\n])*?)(?<![\s=\\])==(?![A-Za-z0-9=])
+~mux
+REGEX;
+    $result = preg_replace_callback($pattern, static function ($m) {
+        $inner = $m[1];
+        // HyperDown can swallow </mark> into an autolink. Convert both bare
+        // addresses and MDmeow's angle-bracket autolinks to explicit links.
+        $asLink = static function ($url) {
+            return '[' . $url[1] . '](' . $url[1] . ')';
+        };
+        $inner = preg_replace_callback('~<(https?://[^\s<>\[\]()]+)>~u', $asLink, $inner);
+        $inner = preg_replace_callback('~(?<![<(\"\[])\b(https?://[^\s<>\[\]()]+)$~u', $asLink, $inner);
+        return '<mark>' . $inner . '</mark>';
+    }, $text);
+    return $result === null ? $text : $result;
+}
+
 function miku_cream_convert_markdown_safe($markdown, callable $convertMarkdown, $depth = 0)
 {
     $markdown = (string) $markdown;
@@ -771,7 +796,7 @@ function miku_cream_convert_markdown_safe($markdown, callable $convertMarkdown, 
     }
 
     // 6. 还原行内代码与围栏代码块，交给 Typecho Markdown 引擎正常渲染。
-    $prepared = $out;
+    $prepared = miku_cream_apply_highlights($out);
     if (!empty($inlineCodes)) {
         $prepared = (string) preg_replace_callback(
             '#' . preg_quote($tok, '#') . 'CODE(\d+)END#',

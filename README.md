@@ -6,7 +6,7 @@
 
 ![Typecho](https://img.shields.io/badge/Typecho-1.3%2B-orange?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.4.2-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.4.3-blue?style=flat-square)
 
 ## 特性
 
@@ -17,6 +17,7 @@
 - 🔍 **悬停下拉子分类**，子项以圆角 chip 排列，透明桥接解决 hover 断层问题
 - 🧮 **内置代码、公式与 Mermaid 图表渲染**：主题自动调用 Highlight.js 和 KaTeX（支持 `$...$`、`$$...$$`、`\(...\)`、`\[...\]`，服务端预处理避免 HyperDown 吞掉公式反斜杠），并按需懒加载 Mermaid 渲染流程图、时序图、类图、甘特图、思维导图等图表（支持查看源码切换，无图表文章零额外开销）
 - 🧩 **沙盒 HTML / SVG / Canvas 小组件与原生排版**：文章内嵌的交互式 HTML+JS 小组件、`<canvas>` 绘图、`<svg>` 静态图表与富样式卡片自动运行在受限沙盒 `iframe` 中并自适应高度，同时保护深层缩进 HTML 与 `<details>` 折叠块不被 HyperDown 破坏，首页摘要自动剥离脚本与样式源码
+- **文本高亮**：支持与 MDmeow 一致的 `==文本==` 高亮，兼容原生 `<mark>`，保留比较表达式与代码、公式原文。
 - 📝 **推荐搭配编辑器**：配合同款 Miku Cream 视觉与小组件体系的桌面端 Markdown 编辑器 [MDmeow](https://github.com/zakee039/MDmeow) 使用，本地编写与博客发布所见一致
 - 🌙 **深色圆角 Footer**，紧凑布局，支持动态登录状态检测与友情链接
 
@@ -61,7 +62,7 @@ miku-cream/
 |------|------|
 | **主题名** | miku-cream |
 | **作者** | zakee |
-| **版本** | 1.4.2 |
+| **版本** | 1.4.3 |
 | **适配** | Typecho 1.3+ |
 | **开源协议** | MIT |
 
